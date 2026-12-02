@@ -36,6 +36,31 @@
           [/#list]
           [@helpers.button text=theme.message('continue') class="inline-flex h-10 px-4 py-2 w-full items-center justify-center whitespace-nowrap rounded-md text-sm font-medium text-white bg-fuchsia-900 hover:bg-gray-800 transition-colors ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" /]
         </form>
+
+        [#-- Delivery link: one press for the recipient.
+             The web app sets the cookie "bb_dl" for 60 seconds when the recipient presses
+             the button on the delivery landing page. With that marker, this script sends
+             the form above at once, so the recipient does not press "Continue" too.
+             Without the marker (for example a magic link from an email), the page stays.
+             If the script does not run, the recipient presses "Continue".
+         --]
+        <script>
+          (function () {
+            var marker = 'bb_dl';
+            var has = document.cookie.split('; ').some(function (c) { return c.indexOf(marker + '=') === 0; });
+            var form = document.querySelector('form[action$="/confirmation-required"]');
+            var reason = form && form.querySelector('input[name="reason"]');
+            if (!has || !form || !reason || reason.value !== 'passwordlessLogin') { return; }
+            // Clear the marker: it works one time. It can be set for this host or for a parent domain.
+            var gone = marker + '=; Max-Age=0; Path=/';
+            var parts = location.hostname.split('.');
+            document.cookie = gone;
+            for (var i = 0; i < parts.length - 1; i++) {
+              document.cookie = gone + '; Domain=' + parts.slice(i).join('.');
+            }
+            form.submit();
+          })();
+        </script>
       </div>
     [/@helpers.main]
 
